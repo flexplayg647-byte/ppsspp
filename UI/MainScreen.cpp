@@ -330,18 +330,16 @@ public:
 		UI::AnchorLayout::Draw(dc);
 
 		const AtlasImage *iconImg = dc.Draw()->GetAtlas()->getImage(GetIconID());
-		const AtlasImage *logoImg = dc.Draw()->GetAtlas()->getImage(ImageID("I_LOGO"));
 		if (!iconImg) {
 			return;
 		}
 
-		dc.Draw()->DrawImage(GetIconID(), bounds_.x, bounds_.y, 1.0f);
-
-		if (!logoImg || bounds_.w < iconImg->w + logoImg->w + 36) {
-			return;
-		}
-
-		dc.Draw()->DrawImage(ImageID("I_LOGO"), bounds_.x + iconImg->w + 8, bounds_.y + 4, 1.0f);
+		// Zyphora: our name replaces the PPSSPP logo (modified from PPSSPP).
+		dc.Flush();
+		const FontStyle *nameStyle = GetTextStyle(dc, TextSize::Small);
+		dc.SetFontScale(2.0f, 2.0f);
+		dc.DrawText(*nameStyle, "Zyphora", bounds_.x + 8, bounds_.y + 4, dc.GetTheme().infoStyle.fgColor);
+		dc.SetFontScale(1.0f, 1.0f);
 
 		std::string versionString = g_Config.sVersionOverride.empty() ? PPSSPP_GIT_VERSION : g_Config.sVersionOverride;
 		// Strip the 'v' from the displayed version, and shorten the commit hash.
@@ -357,12 +355,10 @@ public:
 		}
 		dc.Flush();
 
-		const bool tiny = versionString.size() > 10;
-
-		const FontStyle *style = GetTextStyle(dc, tiny ? TextSize::Tiny : TextSize::Small);
-		dc.DrawText(*style, versionString,
-			bounds_.x + iconImg->w + 8,
-			bounds_.y + logoImg->h + (tiny ? 8 : 6),
+		const FontStyle *style = GetTextStyle(dc, TextSize::Tiny);
+		dc.DrawText(*style, "Based on PPSSPP " + versionString,
+			bounds_.x + 8,
+			bounds_.y + 56,
 			dc.GetTheme().infoStyle.fgColor);
 	}
 
@@ -395,7 +391,7 @@ void MainScreen::CreateMainButtons(UI::LinearLayout *parent, bool portrait) {
 	using namespace UI;
 	auto mm = GetI18NCategory(I18NCat::MAINMENU);
 	auto di = GetI18NCategory(I18NCat::DIALOG);
-	const bool showGold = System_GetPropertyInt(SYSPROP_DEVICE_TYPE) != DEVICE_TYPE_VR;
+	const bool showGold = false;  // Zyphora: no PPSSPP Gold button.
 	// Previously we hid the gold button when you already had gold, by setting showGold to this:
 	// !System_GetPropertyBool(SYSPROP_APP_GOLD) && (System_GetPropertyInt(SYSPROP_DEVICE_TYPE) != DEVICE_TYPE_VR);
 
