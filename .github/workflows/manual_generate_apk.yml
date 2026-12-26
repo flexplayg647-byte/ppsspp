@@ -55,6 +55,11 @@ jobs:
       #  with:
       #    ndk-version: r21e
 
+      - name: Add Zyphora icon
+        run: |
+          mkdir -p android/res/drawable-nodpi
+          cp zyphora_icon.png android/res/drawable-nodpi/
+
       - name: Assemble APK
         run: ./gradlew assemble${{ github.event.inputs.buildVariant }} --stacktrace
       
