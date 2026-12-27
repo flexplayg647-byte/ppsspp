@@ -333,7 +333,7 @@ void GameBrowser::Measure(const UIContext &dc, UI::MeasureSpec horiz, UI::Measur
 	// Under a popup (like the one with the icon size buttons), the screen isn't recreated or updated,
 	// only laid out, so the grid picks up a new size here.
 	if (gameGrid_) {
-		gameGrid_->SetCellSize(150 * g_Config.fGameGridScale, 85 * g_Config.fGameGridScale);
+		gameGrid_->SetCellSize(150 * g_Config.fGameGridScale, 85 * g_Config.fGameGridScale + 42.0f);  // Zyphora: room for labels
 	}
 	LinearLayout::Measure(dc, horiz, vert);
 }

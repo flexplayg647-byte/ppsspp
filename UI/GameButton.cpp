@@ -38,6 +38,9 @@ static float ListTextX() {
 	return LIST_LEFT_PAD + LIST_ICON_W * g_Config.fGameListScale + 20.0f;
 }
 
+// Zyphora: room under each grid tile for the title and the played time.
+static constexpr float GRID_LABEL_H = 42.0f;
+
 // Space to the right of the text in the list, for the info button.
 static constexpr float LIST_TEXT_RIGHT_MARGIN = LIST_INFO_SIZE + LIST_PAD * 2;
 
@@ -108,7 +111,7 @@ void GameButton::GetContentDimensions(const UIContext &dc, float &w, float &h) c
 	switch (viewMode_) {
 	case GameBrowserViewMode::GRID:
 		w = 144 * g_Config.fGameGridScale;
-		h = 80 * g_Config.fGameGridScale;
+		h = 80 * g_Config.fGameGridScale + GRID_LABEL_H;
 		break;
 	case GameBrowserViewMode::LIST:
 		w = 500;
@@ -225,6 +228,9 @@ void GameButton::Draw(UIContext &dc) {
 		iconBounds.w = LIST_ICON_W * g_Config.fGameListScale;
 		iconBounds.h = LIST_ICON_H * g_Config.fGameListScale;
 	}
+	if (viewMode_ == GameBrowserViewMode::GRID && type_ == GameButtonType::Game) {
+		iconBounds.h -= GRID_LABEL_H;
+	}
 	const float textX = ListTextX();
 
 	int iconYOffset = 0;
@@ -280,6 +286,23 @@ void GameButton::Draw(UIContext &dc) {
 		dc.GetDrawContext()->BindTexture(0, texture);
 		dc.Draw()->DrawTexRect(iconBounds, 0, 0, 1, 1, 0xFFFFFFFF);
 		dc.Draw()->Flush();
+	}
+
+	// Zyphora: title and played time under the picture.
+	if (viewMode_ == GameBrowserViewMode::GRID && type_ == GameButtonType::Game && texture) {
+		const float labelY = bounds_.y2() - GRID_LABEL_H + 3.0f;
+		dc.Draw()->Flush();
+		dc.PushScissor(bounds_);
+		const FontStyle *titleStyle = GetTextStyle(dc, UI::TextSize::Small);
+		dc.DrawTextRect(*titleStyle, text, Bounds(bounds_.x, labelY, bounds_.w, 20.0f), style.fgColor, ALIGN_HCENTER | FLAG_DROP_SHADOW);
+		std::string played;
+		if (ginfo && g_Config.TimeTracker().GetPlayedTimeString(ginfo->id, &played)) {
+			const FontStyle *timeStyle = GetTextStyle(dc, UI::TextSize::Tiny);
+			dc.DrawTextRect(*timeStyle, played, Bounds(bounds_.x, labelY + 21.0f, bounds_.w, 16.0f), style.fgColor, ALIGN_HCENTER | FLAG_DROP_SHADOW);
+		}
+		dc.Draw()->Flush();
+		dc.PopScissor();
+		dc.RebindTexture();
 	}
 
 	if (viewMode_ == GameBrowserViewMode::GRID) {
