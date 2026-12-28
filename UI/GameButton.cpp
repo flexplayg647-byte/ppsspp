@@ -41,6 +41,10 @@ static float ListTextX() {
 // Zyphora: room under each grid tile for the title and the played time.
 static constexpr float GRID_LABEL_H = 42.0f;
 
+// Zyphora home screen: shared with GameBrowser.cpp and MainScreen.cpp.
+Path g_zyphoraSelected;
+bool g_zyphoraGrid = false;
+
 // Space to the right of the text in the list, for the info button.
 static constexpr float LIST_TEXT_RIGHT_MARGIN = LIST_INFO_SIZE + LIST_PAD * 2;
 
@@ -285,6 +289,18 @@ void GameButton::Draw(UIContext &dc) {
 		dc.Draw()->Flush();
 		dc.GetDrawContext()->BindTexture(0, texture);
 		dc.Draw()->DrawTexRect(iconBounds, 0, 0, 1, 1, 0xFFFFFFFF);
+		dc.Draw()->Flush();
+	}
+
+	// Zyphora: cyan frame around the selected game.
+	if (g_zyphoraGrid && viewMode_ == GameBrowserViewMode::GRID && type_ == GameButtonType::Game && gamePath_ == g_zyphoraSelected) {
+		const Drawable frame(0xFFFFD853);
+		dc.Draw()->Flush();
+		dc.RebindTexture();
+		dc.FillRect(frame, Bounds(bounds_.x, bounds_.y, bounds_.w, 3.0f));
+		dc.FillRect(frame, Bounds(bounds_.x, bounds_.y2() - 3.0f, bounds_.w, 3.0f));
+		dc.FillRect(frame, Bounds(bounds_.x, bounds_.y, 3.0f, bounds_.h));
+		dc.FillRect(frame, Bounds(bounds_.x2() - 3.0f, bounds_.y, 3.0f, bounds_.h));
 		dc.Draw()->Flush();
 	}
 

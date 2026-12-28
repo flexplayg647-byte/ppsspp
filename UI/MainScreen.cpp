@@ -63,6 +63,30 @@
 
 bool MainScreen::showHomebrewTab = false;
 
+// Zyphora home screen: select a game first, then press Play.
+extern Path g_zyphoraSelected;
+extern bool g_zyphoraGrid;
+static UI::TextView *g_zyphoraTitle = nullptr;
+static UI::TextView *g_zyphoraTime = nullptr;
+
+static void UpdateZyphoraBar() {
+	if (!g_zyphoraTitle || !g_zyphoraTime) {
+		return;
+	}
+	if (g_zyphoraSelected.empty()) {
+		g_zyphoraTitle->SetText("Touche un jeu pour le choisir");
+		g_zyphoraTime->SetText("");
+		return;
+	}
+	std::shared_ptr<GameInfo> info = g_gameInfoCache->GetInfo(nullptr, g_zyphoraSelected, GameInfoFlags::PARAM_SFO);
+	g_zyphoraTitle->SetText(info->GetTitle());
+	std::string played;
+	if (!g_Config.TimeTracker().GetPlayedTimeString(info->id, &played)) {
+		played.clear();
+	}
+	g_zyphoraTime->SetText(played);
+}
+
 #ifdef DARWIN_CLOUD_DOWNLOADS
 // A file LaunchFile() is waiting for iCloud to download. MainScreen::update() launches it when it's done.
 static Path g_cloudLaunchPath;
@@ -489,6 +513,14 @@ void MainScreen::CreateViews() {
 		showRecent = g_recentFiles.HasAny();
 	}
 
+	g_zyphoraGrid = !vertical && hasStorageAccess;
+	g_zyphoraTitle = nullptr;
+	g_zyphoraTime = nullptr;
+	if (g_zyphoraGrid) {
+		g_Config.iGameBrowserView1 = (int)GameBrowserViewMode::GRID;
+		g_Config.iGameBrowserView2 = (int)GameBrowserViewMode::GRID;
+	}
+
 	if (showRecent) {
 		CreateRecentTab();
 	}
@@ -587,6 +619,37 @@ void MainScreen::CreateViews() {
 		root_->Add(rootLayout);
 
 		// no space for a fullscreen button!
+	} else if (g_zyphoraGrid) {
+		LinearLayout *header = new LinearLayout(ORIENT_HORIZONTAL, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT, Margins(12, 6)));
+		header->Add(new TextView("ZYPHORA  -  basé sur PPSSPP", ALIGN_VCENTER, false, new LinearLayoutParams(1.0f, UI::Gravity::G_VCENTER)));
+		header->Add(new Choice("Charger", new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT)))->OnClick.Handle(this, &MainScreen::OnLoadFile);
+		header->Add(new Choice("Réglages", new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT)))->OnClick.Handle(this, &MainScreen::OnGameSettings);
+		header->Add(new Choice("À propos", new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT)))->OnClick.Handle(this, &MainScreen::OnCredits);
+
+		LinearLayout *bar = new LinearLayout(ORIENT_HORIZONTAL, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT, Margins(12, 6)));
+		bar->SetPadding(Margins(16, 6, 8, 6));
+		bar->SetBG(UI::Drawable(0x99782A4A));
+		bar->SetRoundCorners();
+		LinearLayout *texts = new LinearLayout(ORIENT_VERTICAL, new LinearLayoutParams(1.0f, UI::Gravity::G_VCENTER));
+		g_zyphoraTitle = texts->Add(new TextView("", ALIGN_LEFT, false, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT)));
+		g_zyphoraTime = texts->Add(new TextView("", ALIGN_LEFT, true, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT)));
+		bar->Add(texts);
+		bar->Add(new Choice("Détails", new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT)))->OnClick.Add([this](UI::EventParams &e) {
+			if (!g_zyphoraSelected.empty()) {
+				screenManager()->push(new GameScreen(g_zyphoraSelected, false));
+			}
+		});
+		bar->Add(new Choice("Jouer", new LinearLayoutParams(220, WRAP_CONTENT)))->OnClick.Add([this](UI::EventParams &e) {
+			if (!g_zyphoraSelected.empty()) {
+				LaunchFile(screenManager(), nullptr, g_zyphoraSelected);
+			}
+		});
+
+		leftColumn->ReplaceLayoutParams(new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT, 1.0f, Margins(12, 0)));
+		root_->Add(header);
+		root_->Add(leftColumn);
+		root_->Add(bar);
+		UpdateZyphoraBar();
 	} else {
 		const Margins actionMenuMargins(0, 12, 12, 0);
 		ViewGroup *rightColumn = new ScrollView(ORIENT_VERTICAL, new LinearLayoutParams(320, FILL_PARENT, actionMenuMargins));
@@ -926,6 +989,12 @@ void MainScreen::OnGameHighlight(UI::EventParams &e) {
 }
 
 void MainScreen::OnGameSelectedInstant(UI::EventParams &e) {
+	if (g_zyphoraGrid) {
+		// Zyphora: the first tap only selects. "Jouer" starts the game.
+		g_zyphoraSelected = Path(e.s);
+		UpdateZyphoraBar();
+		return;
+	}
 	ScreenManager *screen = screenManager();
 	LaunchFile(screen, nullptr, Path(e.s));
 }
