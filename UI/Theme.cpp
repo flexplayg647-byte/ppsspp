@@ -265,7 +265,7 @@ void UpdateTheme() {
 	ui_theme.popupSliderColor = themeInfo.uPopupSliderColor;
 	ui_theme.popupSliderFocusedColor = themeInfo.uPopupSliderFocusedColor;
 
-	ui_theme.choiceRoundRadius = themeInfo.choiceRoundRadius;
+	ui_theme.choiceRoundRadius = std::max(themeInfo.choiceRoundRadius, 24.0f);  // Zyphora: rounder corners
 }
 
 const UI::Theme *GetTheme() {

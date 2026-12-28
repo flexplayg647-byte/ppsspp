@@ -90,6 +90,26 @@ static u32 GetButtonColor() {
 	return g_Config.iTouchButtonStyle != 0 ? 0xFFFFFF : 0xc0b080;
 }
 
+// Zyphora: violet glass on the left half of the screen, cyan on the right (0xBBGGRR).
+static uint32_t ZyphoraTint(float x) {
+	return x < g_display.dp_xres * 0.5f ? 0xFF6BB0 : 0xFFD853;
+}
+
+// Zyphora: F, L and E drawn with bars, so no font or new picture is needed.
+static void ZyphoraLetter(UIContext &dc, char letter, float cx, float cy, float s, uint32_t color) {
+	const UI::Drawable ink(color);
+	const float w = 22.0f * s, h = 32.0f * s, t = 6.0f * s;
+	const float x = cx - w * 0.5f, y = cy - h * 0.5f;
+	dc.FillRect(ink, Bounds(x, y, t, h));
+	if (letter != 'L') {
+		dc.FillRect(ink, Bounds(x + t, y, w - t, t));
+		dc.FillRect(ink, Bounds(x + t, cy - t * 0.5f, w - t * 2.0f, t));
+	}
+	if (letter != 'F') {
+		dc.FillRect(ink, Bounds(x + t, y + h - t, w - t, t));
+	}
+}
+
 GamepadComponent::GamepadComponent(std::string_view key, UI::LayoutParams *layoutParams) : UI::View(layoutParams), key_(key) {}
 
 static void rotateTouchHelper(float &dx, float &dy) {
@@ -192,9 +212,12 @@ void MultiTouchButton::Draw(UIContext &dc) {
 		}
 	}
 
-	uint32_t colorBg = colorAlpha(GetButtonColor(), opacity);
-	uint32_t downBg = colorAlpha(0xFFFFFF, opacity * 0.5f);
+	const uint32_t tint = ZyphoraTint(bounds_.centerX());
+	uint32_t colorBg = colorAlpha(tint, opacity);
+	uint32_t downBg = colorAlpha(tint, opacity * 0.5f);
 	uint32_t color = colorAlpha(0xFFFFFF, opacity);
+	// Soft glow around the button.
+	dc.Draw()->DrawImageRotated(bgImg_, bounds_.centerX(), bounds_.centerY(), scale * 1.08f, bgAngle_ * (M_PI * 2 / 360.0f), colorAlpha(tint, opacity * 0.35f), flipImageH_);
 
 	if (IsDownVisually() && g_Config.iTouchButtonStyle == 2) {
 		if (bgImg_ != bgDownImg_)
@@ -205,6 +228,16 @@ void MultiTouchButton::Draw(UIContext &dc) {
 
 	float x = bounds_.centerX();
 	float y = bounds_.centerY();
+	// Zyphora action buttons spell FLEX: top, left, bottom, right.
+	const char letter = img_ == ImageID("I_TRIANGLE") ? 'F' : img_ == ImageID("I_SQUARE") ? 'L' : img_ == ImageID("I_CROSS") ? 'E' : 0;
+	if (letter) {
+		ZyphoraLetter(dc, letter, x, y, scale, color);
+		return;
+	}
+	if (img_ == ImageID("I_CIRCLE")) {
+		dc.Draw()->DrawImageRotated(ImageID("I_CROSS"), x, y, scale, 0.0f, color);
+		return;
+	}
 	// Hack round the fact that the center of the rectangular picture the triangle is contained in
 	// is not at the "weight center" of the triangle. Same for fast-forward.
 	if (img_ == ImageID("I_TRIANGLE"))
@@ -497,7 +530,7 @@ void PSPDpad::Draw(UIContext &dc) {
 				dc.Draw()->DrawImageRotated(arrowDownIndex_, x, y, imgScale, angle + PI, downBg, false);
 		}
 
-		uint32_t colorBg = colorAlpha(GetButtonColor(), imgOpacity);
+		uint32_t colorBg = colorAlpha(ZyphoraTint(bounds_.centerX()), imgOpacity);
 		uint32_t color = colorAlpha(0xFFFFFF, imgOpacity);
 
 		dc.Draw()->DrawImageRotated(arrowIndex_, x, y, imgScale, angle + PI, colorBg, false);
@@ -526,7 +559,7 @@ void PSPStick::Draw(UIContext &dc) {
 		opacity *= 1.35f;
 	}
 
-	uint32_t colorBg = colorAlpha(GetButtonColor(), opacity);
+	uint32_t colorBg = colorAlpha(ZyphoraTint(bounds_.centerX()), opacity);
 	uint32_t downBg = colorAlpha(0x00FFFFFF, opacity * 0.5f);
 
 	if (centerX_ < 0.0f) {
@@ -644,7 +677,7 @@ void PSPCustomStick::Draw(UIContext &dc) {
 		opacity *= 1.35f;
 	}
 
-	uint32_t colorBg = colorAlpha(GetButtonColor(), opacity);
+	uint32_t colorBg = colorAlpha(ZyphoraTint(bounds_.centerX()), opacity);
 	uint32_t downBg = colorAlpha(0x00FFFFFF, opacity * 0.5f);
 
 	if (centerX_ < 0.0f) {

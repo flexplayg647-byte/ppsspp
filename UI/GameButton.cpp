@@ -39,7 +39,7 @@ static float ListTextX() {
 }
 
 // Zyphora: room under each grid tile for the title and the played time.
-static constexpr float GRID_LABEL_H = 42.0f;
+static constexpr float GRID_LABEL_H = 56.0f;
 
 // Zyphora home screen: shared with GameBrowser.cpp and MainScreen.cpp.
 Path g_zyphoraSelected;
@@ -116,6 +116,11 @@ void GameButton::GetContentDimensions(const UIContext &dc, float &w, float &h) c
 	case GameBrowserViewMode::GRID:
 		w = 144 * g_Config.fGameGridScale;
 		h = 80 * g_Config.fGameGridScale + GRID_LABEL_H;
+		if (g_zyphoraGrid) {
+			// Zyphora: wide cards, so the labels have room.
+			w = 200.0f;
+			h = 170.0f;
+		}
 		break;
 	case GameBrowserViewMode::LIST:
 		w = 500;
@@ -310,11 +315,24 @@ void GameButton::Draw(UIContext &dc) {
 		dc.Draw()->Flush();
 		dc.PushScissor(bounds_);
 		const FontStyle *titleStyle = GetTextStyle(dc, UI::TextSize::Small);
-		dc.DrawTextRect(*titleStyle, text, Bounds(bounds_.x, labelY, bounds_.w, 20.0f), style.fgColor, ALIGN_HCENTER | FLAG_DROP_SHADOW);
+		// Long titles are shortened, without cutting an accented letter in two.
+		std::string title = text;
+		if (title.size() > 18) {
+			size_t cut = 17;
+			while (cut > 0 && (title[cut] & 0xC0) == 0x80) {
+				cut--;
+			}
+			title = title.substr(0, cut) + "...";
+		}
+		dc.DrawTextRect(*titleStyle, title, Bounds(bounds_.x, labelY, bounds_.w, 26.0f), style.fgColor, ALIGN_HCENTER | FLAG_DROP_SHADOW);
 		std::string played;
 		if (ginfo && g_Config.TimeTracker().GetPlayedTimeString(ginfo->id, &played)) {
 			const FontStyle *timeStyle = GetTextStyle(dc, UI::TextSize::Tiny);
-			dc.DrawTextRect(*timeStyle, played, Bounds(bounds_.x, labelY + 21.0f, bounds_.w, 16.0f), style.fgColor, ALIGN_HCENTER | FLAG_DROP_SHADOW);
+			const size_t colon = played.find(": ");
+			if (colon != std::string::npos) {
+				played = played.substr(colon + 2);
+			}
+			dc.DrawTextRect(*timeStyle, played, Bounds(bounds_.x, labelY + 27.0f, bounds_.w, 22.0f), style.fgColor, ALIGN_HCENTER | FLAG_DROP_SHADOW);
 		}
 		dc.Draw()->Flush();
 		dc.PopScissor();

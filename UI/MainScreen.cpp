@@ -498,7 +498,8 @@ void MainScreen::CreateViews() {
 	// Thie is the true root, leaves room for persistent notifications.
 	root_ = new LinearLayout(ORIENT_VERTICAL, new LinearLayoutParams(FILL_PARENT, FILL_PARENT));
 
-	tabHolder_ = new TabHolder(ORIENT_HORIZONTAL, 64, TabHolderFlags::Default, nullptr, nullptr, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT, 1.0f, Margins(12, vertical ? 0 : 12, 0, 0)));
+	// Zyphora: tabs in a column on the left when the phone is horizontal.
+	tabHolder_ = new TabHolder(vertical ? ORIENT_HORIZONTAL : ORIENT_VERTICAL, vertical ? 64 : 220, TabHolderFlags::Default, nullptr, nullptr, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT, 1.0f, Margins(12, vertical ? 0 : 12, 0, 0)));
 	ViewGroup *leftColumn = tabHolder_;
 	tabHolder_->SetTag("MainScreenGames");
 	gameBrowsers_.clear();
@@ -625,6 +626,10 @@ void MainScreen::CreateViews() {
 		header->Add(new Choice("Charger", new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT)))->OnClick.Handle(this, &MainScreen::OnLoadFile);
 		header->Add(new Choice("Réglages", new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT)))->OnClick.Handle(this, &MainScreen::OnGameSettings);
 		header->Add(new Choice("À propos", new LinearLayoutParams(WRAP_CONTENT, WRAP_CONTENT)))->OnClick.Handle(this, &MainScreen::OnCredits);
+
+		for (int i = 1; i < header->GetNumSubviews(); i++) {
+			static_cast<Choice *>(header->GetViewByIndex(i))->SetRoundCorners();
+		}
 
 		LinearLayout *bar = new LinearLayout(ORIENT_HORIZONTAL, new LinearLayoutParams(FILL_PARENT, WRAP_CONTENT, Margins(12, 6)));
 		bar->SetPadding(Margins(16, 6, 8, 6));
